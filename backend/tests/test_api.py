@@ -1,12 +1,13 @@
 """API + business-logic tests. Run from backend/:  python -m pytest -q
 
-Uses a throwaway SQLite DB and a fixed-price fake provider so results are deterministic.
+Uses a throwaway SQLite DB (or an empty PostgreSQL DB via TEST_DATABASE_URL)
+and a fixed-price fake provider so results are deterministic.
 """
 import os
 import tempfile
 from decimal import Decimal
 
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tempfile.mkdtemp()}/test.db"
 os.environ["ALERT_CHECK_INTERVAL"] = "0"
 os.environ["DEFAULT_WATCHLIST"] = "AAPL"
 
