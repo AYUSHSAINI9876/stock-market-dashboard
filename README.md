@@ -1,10 +1,16 @@
 # Stock Market Dashboard
 
+[![CI](https://github.com/AYUSHSAINI9876/stock-market-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/AYUSHSAINI9876/stock-market-dashboard/actions/workflows/ci.yml)
+
 A financial monitoring tool with near-real-time quotes, interactive candlestick charts, a persistent
 watchlist, price-target alerts, a portfolio P&L tracker and a headline **sentiment "vibe check"**.
 
 **Stack:** FastAPI · SQLAlchemy 2 · PostgreSQL 16 · Finnhub / Alpha Vantage · vanilla ES-module
 frontend · TradingView lightweight-charts.
+
+![Dashboard with the Sentiment Analysis toggle on](docs/screenshot.png)
+*Sentiment Analysis on: card borders turn green (Bullish) or red (Bearish), and the selected ticker's
+scored headlines are listed under the chart. Shareable view: `/?sentiment=on`.*
 
 ---
 

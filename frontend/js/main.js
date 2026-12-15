@@ -12,11 +12,14 @@ const POLL_PORTFOLIO_MS = 15_000;
 const SENTIMENT_KEY = "smd.sentimentEnabled";
 
 const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search); // e.g. /?sentiment=on for a shareable view
 
 const state = {
   selected: null,
   days: 130,
-  sentiment: localStorage.getItem(SENTIMENT_KEY) === "true",
+  sentiment: params.has("sentiment")
+    ? params.get("sentiment") !== "off"
+    : localStorage.getItem(SENTIMENT_KEY) === "true",
   watchlist: [],
   alerts: [],
 };
