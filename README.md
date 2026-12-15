@@ -83,6 +83,11 @@ uvicorn app.main:app --reload --port 8000    # open http://localhost:8000
 
 Or the whole stack in containers: `docker compose up --build` → http://localhost:8000.
 
+* **Recommended live setup:** a free Finnhub key (real-time quotes + company news, 60 req/min)
+  plus a free Alpha Vantage key (daily candles). Put both in `.env`.
+* **Check the real-API path without signing up:** set `ALPHA_VANTAGE_API_KEY=demo`. Alpha Vantage's
+  public demo key serves IBM's quote and daily candles and AAPL's news headlines (tested live);
+  other symbols fall back to mock. Each card and the chart show which provider served the data.
 * **No API key?** It still runs: the chain falls back to a deterministic mock market (seeded
   random walk + synthetic headlines), and the header badge shows which provider served the data.
 * **No Postgres?** Leave `DATABASE_URL` unset and the API uses a local SQLite file (dev only).
@@ -127,7 +132,8 @@ provider fails.
 * **Provider chain:** each adapter converts its vendor's JSON into one internal shape. Outages, rate
   limits and premium-only endpoints raise `ProviderError`, so the next provider is tried. *Unknown
   symbol* raises `SymbolNotFoundError`, which is authoritative and never falls back, so a typo can't be
-  "fixed" by mock data.
+  "fixed" by mock data. A failed (provider, operation, symbol) cools down for 60 s, so a rate-limited
+  or premium-only endpoint isn't retried on every poll.
 * **Real-time:** the UI polls every 10 s. The server-side quote cache (15 s TTL) means many tabs
   cost one upstream call, which keeps free tiers alive. A WebSocket/SSE push would be the next step.
 * **Alerts:** an asyncio worker (`ALERT_CHECK_INTERVAL`) evaluates active alerts even with no browser
