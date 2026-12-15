@@ -139,3 +139,13 @@ class AlertOut(BaseModel):
     created_at: datetime | None
     current_price: float | None = None
     distance_percent: float | None = None
+
+
+class AlertNotification(BaseModel):
+    alert_id: int
+    symbol: str
+    condition: Literal["above", "below"]
+    target_price: float
+    triggered_price: float
+    triggered_at: datetime
+    message: str

@@ -57,6 +57,8 @@ class Alert(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     triggered_price: Mapped[Decimal | None] = mapped_column(PRICE, nullable=True)
+    # set once the "alert fired" notification has been delivered to the UI
+    notified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     ticker: Mapped[Ticker] = relationship(back_populates="alerts")

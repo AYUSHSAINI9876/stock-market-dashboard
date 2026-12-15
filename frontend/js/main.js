@@ -2,7 +2,7 @@
 import { api } from "./api.js";
 import { createPriceChart } from "./chart.js";
 import { renderWatchlist } from "./watchlist.js";
-import { renderAlerts, takeNewlyTriggered } from "./alerts.js";
+import { renderAlerts } from "./alerts.js";
 import { renderPortfolio } from "./portfolio.js";
 import { escapeHtml, fmtMoney, fmtPct, notifyBrowser, toast, trendClass } from "./ui.js";
 
@@ -61,10 +61,9 @@ async function loadAlerts() {
     state.alerts = await api.alerts();
     renderAlerts($("alert-list"), state.alerts, removeAlert);
     chart.setAlerts(state.alerts.filter((a) => a.symbol === state.selected && a.is_active));
-    for (const a of takeNewlyTriggered(state.alerts)) {
-      const msg = `🔔 ${a.symbol} ${a.condition === "above" ? "rose above" : "dropped below"} ${fmtMoney(a.target_price)} (at ${fmtMoney(a.triggered_price)})`;
-      toast(msg, "alert", 9000);
-      notifyBrowser("Price alert", msg);
+    for (const n of await api.pullNotifications()) {
+      toast(`🔔 ${n.message}`, "alert", 9000);
+      notifyBrowser("Price alert", n.message);
     }
   } catch (err) {
     toast(`Alerts: ${err.message}`, "error");

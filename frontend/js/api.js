@@ -36,6 +36,7 @@ export const api = {
   alerts: () => request("/api/alerts"),
   createAlert: (payload) => post("/api/alerts", payload),
   deleteAlert: (id) => del(`/api/alerts/${id}`),
+  pullNotifications: () => post("/api/alerts/notifications/pull", {}),
 
   portfolio: () => request("/api/portfolio"),
   addPosition: (payload) => post("/api/portfolio/positions", payload),

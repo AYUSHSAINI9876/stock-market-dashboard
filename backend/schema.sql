@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS alerts (
     is_active        BOOLEAN       NOT NULL DEFAULT TRUE,
     triggered_at     TIMESTAMPTZ,
     triggered_price  NUMERIC(18,4),
+    notified         BOOLEAN       NOT NULL DEFAULT FALSE,  -- fired-alert notification delivered to UI
     created_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS ix_alerts_symbol ON alerts(symbol);

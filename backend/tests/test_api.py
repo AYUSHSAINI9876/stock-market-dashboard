@@ -139,6 +139,12 @@ def test_alert_lifecycle(client):
     alerts = {a["id"]: a for a in client.get("/api/alerts").json()}
     assert alerts[alert_id]["is_active"] is False
     assert alerts[alert_id]["triggered_price"] == 89.0
+
+    # notification is delivered exactly once
+    first = client.post("/api/alerts/notifications/pull").json()
+    assert [n["alert_id"] for n in first] == [alert_id]
+    assert first[0]["message"] == "AAPL dropped below $90.00 (triggered at $89.00)"
+    assert client.post("/api/alerts/notifications/pull").json() == []
     FakeProvider.prices["AAPL"] = 100.0
     fake_market.cache = type(fake_market.cache)()
 

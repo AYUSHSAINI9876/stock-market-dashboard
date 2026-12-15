@@ -60,6 +60,31 @@ def evaluate_alerts(db: Session, market: MarketDataService) -> list[Alert]:
     return fired
 
 
+def pull_notifications(db: Session, market: MarketDataService) -> list[dict]:
+    """Fired alerts not yet delivered to the UI. Marks them delivered, so each
+    alert notifies exactly once even across page reloads or several tabs."""
+    evaluate_alerts(db, market)
+    pending = db.scalars(
+        select(Alert)
+        .where(Alert.is_active.is_(False), Alert.triggered_at.is_not(None), Alert.notified.is_(False))
+        .order_by(Alert.triggered_at, Alert.id)
+    ).all()
+    out = []
+    for alert in pending:
+        alert.notified = True
+        verb = "rose above" if alert.condition == "above" else "dropped below"
+        out.append({
+            "alert_id": alert.id, "symbol": alert.symbol, "condition": alert.condition,
+            "target_price": float(alert.target_price), "triggered_price": float(alert.triggered_price),
+            "triggered_at": alert.triggered_at,
+            "message": f"{alert.symbol} {verb} ${float(alert.target_price):,.2f} "
+                       f"(triggered at ${float(alert.triggered_price):,.2f})",
+        })
+    if pending:
+        db.commit()
+    return out
+
+
 def list_alerts(db: Session, market: MarketDataService) -> list[dict]:
     evaluate_alerts(db, market)  # never show a stale "active" state
     out = []
