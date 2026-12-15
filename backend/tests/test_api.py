@@ -79,6 +79,21 @@ def test_provider_chain_falls_back_but_not_on_unknown_symbol():
         svc.get_quote("ZZZZ")
 
 
+def test_failing_provider_is_skipped_during_cooldown():
+    class CountingDown(DownProvider):
+        calls = 0
+
+        def quote(self, symbol):
+            CountingDown.calls += 1
+            raise ProviderError("down: rate limited")
+
+    svc = MarketDataService([CountingDown(), FakeProvider()])
+    svc.get_quote("AAPL")
+    svc.cache = type(svc.cache)()  # force a second upstream lookup
+    assert svc.get_quote("AAPL")["source"] == "fake"
+    assert CountingDown.calls == 1
+
+
 def test_alert_trigger_rules():
     assert is_triggered("below", 100, 99.5)
     assert is_triggered("below", 100, 100)

@@ -157,10 +157,8 @@ class AlphaVantageProvider(_HttpProvider):
         }
 
     def daily_candles(self, symbol: str, days: int) -> list[dict]:
-        # "compact" = last 100 sessions; "full" is a premium feature on AV now.
-        series = self._query(function="TIME_SERIES_DAILY", symbol=symbol, outputsize="compact").get(
-            "Time Series (Daily)"
-        )
+        # Default outputsize is "compact" = last 100 sessions ("full" is premium on AV now).
+        series = self._query(function="TIME_SERIES_DAILY", symbol=symbol).get("Time Series (Daily)")
         if not series:
             raise ProviderError("alphavantage: no daily series")
         rows = [
@@ -176,7 +174,8 @@ class AlphaVantageProvider(_HttpProvider):
         return rows[-days:]
 
     def news_headlines(self, symbol: str, limit: int) -> list[str]:
-        feed = self._query(function="NEWS_SENTIMENT", tickers=symbol, limit="50").get("feed") or []
+        # We deliberately ignore AV's own sentiment fields: scoring is our server-side Vibe Check.
+        feed = self._query(function="NEWS_SENTIMENT", tickers=symbol).get("feed") or []
         heads = [item["title"].strip() for item in feed if item.get("title")]
         if not heads:
             raise ProviderError("alphavantage: no news")
@@ -296,11 +295,16 @@ class TTLCache:
 
 
 class MarketDataService:
+    # After a provider fails an (operation, symbol) it is skipped for this long, so a
+    # rate-limited or premium-only endpoint isn't hammered on every poll.
+    PROVIDER_COOLDOWN_S = 60
+
     def __init__(self, providers: list[MarketDataProvider]):
         if not providers:
             raise ValueError("at least one market data provider is required")
         self.providers = providers
         self.cache = TTLCache()
+        self._cooldown_until: dict[tuple[str, str, str], float] = {}
 
     @property
     def provider_names(self) -> list[str]:
@@ -309,6 +313,10 @@ class MarketDataService:
     def _call(self, op: str, symbol: str, *args: Any) -> tuple[str, Any]:
         errors = []
         for provider in self.providers:
+            key = (provider.name, op, symbol)
+            if self._cooldown_until.get(key, 0.0) > time.monotonic():
+                errors.append(f"{provider.name}: cooling down after a recent failure")
+                continue
             try:
                 return provider.name, getattr(provider, op)(symbol, *args)
             except SymbolNotFoundError:
@@ -317,7 +325,8 @@ class MarketDataService:
                 errors.append(str(exc))
             except (KeyError, ValueError, TypeError) as exc:  # vendor changed its JSON shape
                 errors.append(f"{provider.name}: unparseable response ({exc!r})")
-            log.warning("%s(%s) failed on %s, falling back", op, symbol, provider.name)
+            self._cooldown_until[key] = time.monotonic() + self.PROVIDER_COOLDOWN_S
+            log.warning("%s(%s) failed on %s, falling back: %s", op, symbol, provider.name, errors[-1])
         raise ProviderError("; ".join(errors))
 
     def get_quote(self, symbol: str) -> dict:
